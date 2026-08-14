@@ -44,7 +44,7 @@ Multi-Agents-main/
 Only needed if you want to run the project on your own machine — the [live app](https://multi-agents-jwsbzmdgrtx4i3fetouffz.streamlit.app/) needs no installation.
 
 ```bash
-git clone <your-repo-url>
+git clone <repo-url>
 cd Multi-Agents-main
 
 python -m venv venv
