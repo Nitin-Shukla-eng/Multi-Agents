@@ -1,9 +1,10 @@
 # ResearchMind — Multi-Agent AI Research Pipeline
 
 ## Live URL
+
 https://multi-agents-jwsbzmdgrtx4i3fetouffz.streamlit.app/
 
-Use your own api and start to learn
+Use your own API keys and start exploring — no setup required beyond that.
 
 ResearchMind is a small multi-agent system that automates the process of researching a topic end-to-end: it searches the web, scrapes the most relevant source, writes a structured report, and then critiques its own output. It's built with **LangChain**, **OpenAI (GPT-4o-mini)**, and **Tavily Search**, and ships with both a CLI runner and a **Streamlit** web UI.
 
@@ -34,11 +35,13 @@ Multi-Agents-main/
 
 ## Prerequisites
 
-- Python 3.12+
+- Python 3.12+ (only needed if running locally — the live app needs nothing installed)
 - An [OpenAI API key](https://platform.openai.com/api-keys)
 - A [Tavily API key](https://tavily.com) (free tier available)
 
 ## Installation
+
+Only needed if you want to run the project on your own machine — the [live app](https://multi-agents-jwsbzmdgrtx4i3fetouffz.streamlit.app/) needs no installation.
 
 ```bash
 git clone <your-repo-url>
@@ -52,12 +55,18 @@ pip install -r requirements.txt
 
 ## Configuration
 
+**Using the live app (recommended):**
+Open the [live demo](https://multi-agents-jwsbzmdgrtx4i3fetouffz.streamlit.app/) and paste your own OpenAI and Tavily API keys directly into the sidebar. Nothing is stored, logged, or billed to anyone but you — each run uses only the keys you enter for that session. No `.env` file is involved at all.
+
+**Running locally instead (CLI or your own copy of the Streamlit app):**
 Create a `.env` file in the project root:
 
 ```env
 OPENAI_API_KEY=your_openai_api_key
 TAVILY_API_KEY=your_tavily_api_key
 ```
+
+This is only needed if you're running the project yourself. It's never uploaded to GitHub — `.gitignore` already excludes it — and it has nothing to do with the live hosted app, which reads keys from the sidebar instead.
 
 ## Usage
 
@@ -75,7 +84,7 @@ Enter a research topic, click **Run Research Pipeline**, and watch each of the f
 python pipeline.py
 ```
 
-You'll be prompted to enter a topic, and progress/output for each step prints to the terminal.
+You'll be prompted to enter a topic, and progress/output for each step prints to the terminal. (This uses your local `.env` file, not the sidebar.)
 
 ## Notes & Limitations
 
