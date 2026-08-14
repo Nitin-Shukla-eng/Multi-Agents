@@ -3,6 +3,10 @@ langchain>=0.2.0
 langchain-core>=0.2.0
 langchain-community>=0.2.0
 langchain-openai>=0.1.0
+langgraph>=0.2.0
+
+# Web app UI
+streamlit>=1.35.0
 
 # OpenAI
 openai>=1.30.0

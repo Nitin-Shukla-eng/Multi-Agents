@@ -1,13 +1,13 @@
 import streamlit as st
 import time
-from agents import build_reader_agent, build_search_agent, writer_chain, critic_chain
+from agents import build_reader_agent, build_search_agent, build_writer_chain, build_critic_chain
 
 # ── Page config ──────────────────────────────────────────────────────────────
 st.set_page_config(
     page_title="ResearchMind · AI Research Agent",
     page_icon="🔬",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
 # ── Custom CSS ────────────────────────────────────────────────────────────────
@@ -317,6 +317,26 @@ for key in ("results", "running", "done"):
         st.session_state[key] = {} if key == "results" else False
 
 
+# ── Sidebar: bring-your-own API keys ─────────────────────────────────────────
+with st.sidebar:
+    st.markdown("### 🔑 Your API Keys")
+    st.caption(
+        "This app uses your own keys to run — nothing is stored, logged, "
+        "or billed to the app owner."
+    )
+    user_openai_key = st.text_input(
+        "OpenAI API Key", type="password", placeholder="sk-...", key="user_openai_key"
+    )
+    user_tavily_key = st.text_input(
+        "Tavily API Key", type="password", placeholder="tvly-...", key="user_tavily_key"
+    )
+    st.caption(
+        "Don't have keys yet? Get one free at "
+        "[platform.openai.com](https://platform.openai.com/api-keys) "
+        "and [tavily.com](https://tavily.com)."
+    )
+
+
 # ── Hero ──────────────────────────────────────────────────────────────────────
 st.markdown("""
 <div class="hero">
@@ -398,57 +418,69 @@ with col_pipeline:
 if run_btn:
     if not topic.strip():
         st.warning("Please enter a research topic first.")
+    elif not user_openai_key or not user_tavily_key:
+        st.warning("Please enter your OpenAI and Tavily API keys in the sidebar first.")
     else:
         st.session_state.results = {}
         st.session_state.running = True
         st.session_state.done = False
+        st.session_state.run_openai_key = user_openai_key
+        st.session_state.run_tavily_key = user_tavily_key
         st.rerun()
 
 if st.session_state.running and not st.session_state.done:
     results = {}
     topic_val = st.session_state.topic_input
+    openai_key = st.session_state.run_openai_key
+    tavily_key = st.session_state.run_tavily_key
 
-    # ── Step 1: Search ──
-    with st.spinner("🔍  Search Agent is working…"):
-        search_agent = build_search_agent()
-        sr = search_agent.invoke({
-            "messages": [("user", f"Find recent, reliable and detailed information about: {topic_val}")]
-        })
-        results["search"] = sr["messages"][-1].content
-        st.session_state.results = dict(results)
-    st.rerun() if False else None   # keep inline for now
+    try:
+        # ── Step 1: Search ──
+        with st.spinner("🔍  Search Agent is working…"):
+            search_agent = build_search_agent(openai_api_key=openai_key, tavily_api_key=tavily_key)
+            sr = search_agent.invoke({
+                "messages": [("user", f"Find recent, reliable and detailed information about: {topic_val}")]
+            })
+            results["search"] = sr["messages"][-1].content
+            st.session_state.results = dict(results)
 
-    # ── Step 2: Reader ──
-    with st.spinner("📄  Reader Agent is scraping top resources…"):
-        reader_agent = build_reader_agent()
-        rr = reader_agent.invoke({
-            "messages": [("user",
-                f"Based on the following search results about '{topic_val}', "
-                f"pick the most relevant URL and scrape it for deeper content.\n\n"
-                f"Search Results:\n{results['search'][:800]}"
-            )]
-        })
-        results["reader"] = rr["messages"][-1].content
-        st.session_state.results = dict(results)
+        # ── Step 2: Reader ──
+        with st.spinner("📄  Reader Agent is scraping top resources…"):
+            reader_agent = build_reader_agent(openai_api_key=openai_key)
+            rr = reader_agent.invoke({
+                "messages": [("user",
+                    f"Based on the following search results about '{topic_val}', "
+                    f"pick the most relevant URL and scrape it for deeper content.\n\n"
+                    f"Search Results:\n{results['search'][:800]}"
+                )]
+            })
+            results["reader"] = rr["messages"][-1].content
+            st.session_state.results = dict(results)
 
-    # ── Step 3: Writer ──
-    with st.spinner("✍️  Writer is drafting the report…"):
-        research_combined = (
-            f"SEARCH RESULTS:\n{results['search']}\n\n"
-            f"DETAILED SCRAPED CONTENT:\n{results['reader']}"
-        )
-        results["writer"] = writer_chain.invoke({
-            "topic": topic_val,
-            "research": research_combined
-        })
-        st.session_state.results = dict(results)
+        # ── Step 3: Writer ──
+        with st.spinner("✍️  Writer is drafting the report…"):
+            research_combined = (
+                f"SEARCH RESULTS:\n{results['search']}\n\n"
+                f"DETAILED SCRAPED CONTENT:\n{results['reader']}"
+            )
+            writer_chain = build_writer_chain(openai_api_key=openai_key)
+            results["writer"] = writer_chain.invoke({
+                "topic": topic_val,
+                "research": research_combined
+            })
+            st.session_state.results = dict(results)
 
-    # ── Step 4: Critic ──
-    with st.spinner("🧐  Critic is reviewing the report…"):
-        results["critic"] = critic_chain.invoke({
-            "report": results["writer"]
-        })
-        st.session_state.results = dict(results)
+        # ── Step 4: Critic ──
+        with st.spinner("🧐  Critic is reviewing the report…"):
+            critic_chain = build_critic_chain(openai_api_key=openai_key)
+            results["critic"] = critic_chain.invoke({
+                "report": results["writer"]
+            })
+            st.session_state.results = dict(results)
+    except Exception as e:
+        st.session_state.running = False
+        st.error(f"Something went wrong — check that both API keys are valid. ({e})")
+        st.stop()
 
     st.session_state.running = False
     st.session_state.done = True
