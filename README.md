@@ -1,5 +1,10 @@
 # ResearchMind — Multi-Agent AI Research Pipeline
 
+##Live URL
+https://multi-agents-jwsbzmdgrtx4i3fetouffz.streamlit.app/
+
+Use your own api and start to learn
+
 ResearchMind is a small multi-agent system that automates the process of researching a topic end-to-end: it searches the web, scrapes the most relevant source, writes a structured report, and then critiques its own output. It's built with **LangChain**, **OpenAI (GPT-4o-mini)**, and **Tavily Search**, and ships with both a CLI runner and a **Streamlit** web UI.
 
 ## How It Works
